@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Game Zone</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #101329;
+    color: white;
+    text-align: center;
+}
+
+header {
+    background: #20264d;
+    padding: 25px;
+}
+
+h1 { color: #00e5ff; }
+
+.games {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+    padding: 25px;
+}
+
+.card {
+    background: #252c52;
+    padding: 20px;
+    border-radius: 15px;
+}
+
+button {
+    background: #00d9ff;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    margin: 5px;
+}
+
+button:hover { background: #00ff99; }
+
+input {
+    padding: 10px;
+    width: 100px;
+    border-radius: 5px;
+}
+
+#snake {
+    background: black;
+    border: 2px solid white;
+    max-width: 100%;
+}
+
+#memory {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    max-width: 240px;
+    margin: auto;
+}
+
+.tile {
+    height: 50px;
+    font-size: 25px;
+    padding: 5px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>🎮 GAME ZONE 🎮</h1>
+    <p>Welcome to the world of fun games!</p>
+</header>
+
+<div class="games">
+
+<div class="card">
+<h2>✊ Rock Paper Scissors</h2>
+<button onclick="rps('Rock')">Rock</button>
+<button onclick="rps('Paper')">Paper</button>
+<button onclick="rps('Scissors')">Scissors</button>
+<p id="rpsResult">Choose your move!</p>
+</div>
+
+<div class="card">
+<h2>🔢 Number Guessing</h2>
+<p>Guess a number from 1 to 10.</p>
+<input id="guess" type="number" min="1" max="10">
+<button onclick="checkGuess()">Guess</button>
+<p id="guessResult"></p>
+<button onclick="newNumber()">New Game</button>
+</div>
+
+<div class="card">
+<h2>🧠 Memory Match</h2>
+<p>Find matching pairs!</p>
+<div id="memory"></div>
+<p id="memoryResult"></p>
+<button onclick="startMemory()">Restart</button>
+</div>
+
+<div class="card">
+<h2>🐍 Snake Game</h2>
+<p>Use arrow keys to move.</p>
+<canvas id="snake" width="240" height="240"></canvas>
+<p id="snakeScore">Score: 0</p>
+<button onclick="startSnake()">Start / Restart</button>
+</div>
+
+<div class="card">
+<h2>🏓 Ping Pong</h2>
+<p>Move your mouse over the game to control your paddle.</p>
+<canvas id="pong" width="260" height="180" style="background:black;max-width:100%"></canvas>
+<p id="pongScore">Score: 0</p>
+<button onclick="startPong()">Start / Restart</button>
+</div>
+
+</div>
+
+<script>
+// ROCK PAPER SCISSORS
+function rps(player) {
+    let choices = ["Rock", "Paper", "Scissors"];
+    let computer = choices[Math.floor(Math.random() * 3)];
+    let result = player === computer ? "It's a tie!" :
+    (player === "Rock" && computer === "Scissors") ||
+    (player === "Paper" && computer === "Rock") ||
+    (player === "Scissors" && computer === "Paper")
+    ? "You win!" : "Computer wins!";
+
+    document.getElementById("rpsResult").innerText =
+    "You: " + player + " | Computer: " + computer + " — " + result;
+}
+
+// NUMBER GUESSING
+let secret = Math.floor(Math.random() * 10) + 1;
+
+function checkGuess() {
+    let value = Number(document.getElementById("guess").value);
+    let result = document.getElementById("guessResult");
+
+    if (value < 1 || value > 10 || !Number.isInteger(value)) {
+        result.innerText = "Enter a number from 1 to 10!";
+    } else if (value === secret) {
+        result.innerText = "🎉 Correct! You won!";
+    } else if (value < secret) {
+        result.innerText = "Try a higher number!";
+    } else {
+        result.innerText = "Try a lower number!";
+    }
+}
+
+function newNumber() {
+    secret = Math.floor(Math.random() * 10) + 1;
+    document.getElementById("guess").value = "";
+    document.getElementById("guessResult").innerText = "New number selected!";
+}
+
+// MEMORY MATCH
+let symbols = ["🍎","🍌","🍇","🍒","🍎","🍌","🍇","🍒"];
+let first = null, lock = false, matches = 0;
+
+function startMemory() {
+    let shuffled = [...symbols].sort(() => Math.random() - 0.5);
+    let board = document.getElementById("memory");
+    board.innerHTML = "";
+    first = null;
+    lock = false;
+    matches = 0;
+    document.getElementById("memoryResult").innerText = "";
+
+    shuffled.forEach(symbol => {
+        let tile = document.createElement("button");
+        tile.className = "tile";
+        tile.innerText = "❔";
+        tile.dataset.symbol = symbol;
+
+        tile.onclick = () => {
+            if (lock || tile.innerText !== "❔") return;
+            tile.innerText = symbol;
+
+            if (!first) {
+                first = tile;
+            } else {
+                if (first.dataset.symbol === symbol) {
+                    matches++;
+                    first = null;
+                    if (matches === 4) {
+                        document.getElementById("memoryResult").innerText = "🎉 You won!";
+                    }
+                } else {
+                    lock = true;
+                    let previous = first;
+                    first = null;
+                    setTimeout(() => {
+                        previous.innerText = "❔";
+                        tile.innerText = "❔";
+                        lock = false;
+                    }, 800);
+                }
+            }
+        };
+        board.appendChild(tile);
+    });
+}
+
+startMemory();
+
+// SNAKE GAME
+const snakeCanvas = document.getElementById("snake");
+const ctx = snakeCanvas.getContext("2d");
+let snake, food, direction, score, snakeTimer;
+
+function startSnake() {
+    clearInterval(snakeTimer);
+    snake = [{x:120,y:120}];
+    food = {x:40,y:40};
+    direction = {x:20,y:0};
+    score = 0;
+    document.getElementById("snakeScore").innerText = "Score: 0";
+    snakeTimer = setInterval(moveSnake, 150);
+}
+
+document.addEventListener("keydown", e => {
+    if (e.key === "ArrowUp" && direction.y === 0) direction = {x:0,y:-20};
+    if (e.key === "ArrowDown" && direction.y === 0) direction = {x:0,y:20};
+    if (e.key === "ArrowLeft" && direction.x === 0) direction = {x:-20,y:0};
+    if (e.key === "ArrowRight" && direction.x === 0) direction = {x:20,y:0};
+});
+
+function moveSnake() {
+    let head = {
+        x: snake[0].x + direction.x,
+        y: snake[0].y + direction.y
+    };
+
+    if (head.x < 0 || head.x >= 240 || head.y < 0 || head.y >= 240 ||
+        snake.some(part => part.x === head.x && part.y === head.y)) {
+        clearInterval(snakeTimer);
+        alert("Game Over! Score: " + score);
+        return;
+    }
+
+    snake.unshift(head);
+
+    if (head.x === food.x && head.y === food.y) {
+        score++;
+        document.getElementById("snakeScore").innerText = "Score: " + score;
+        food = {
+            x: Math.floor(Math.random() * 12) * 20,
+            y: Math.floor(Math.random() * 12) * 20
+        };
+    } else {
+        snake.pop();
+    }
+
+    ctx.fillStyle = "black";
+    ctx.fillRect(0,0,240,240);
+    ctx.fillStyle = "lime";
+    snake.forEach(p => ctx.fillRect(p.x,p.y,18,18));
+    ctx.fillStyle = "red";
+    ctx.fillRect(food.x,food.y,18,18);
+}
+
+// PING PONG
+const pc = document.getElementById("pong");
+const pctx = pc.getContext("2d");
+let ball, paddle, pongScore, pongTimer;
+
+pc.addEventListener("mousemove", e => {
+    let rect = pc.getBoundingClientRect();
+    paddle = (e.clientY - rect.top) * pc.height / rect.height - 25;
+    paddle = Math.max(0, Math.min(130, paddle));
+});
+
+function startPong() {
+    clearInterval(pongTimer);
+    ball = {x:130,y:90,dx:3,dy:2};
+    paddle = 65;
+    pongScore = 0;
+    document.getElementById("pongScore").innerText = "Score: 0";
+    pongTimer = setInterval(movePong, 20);
+}
+
+function movePong() {
+    ball.x += ball.dx;
+    ball.y += ball.dy;
+
+    if (ball.y < 5 || ball.y > 175) ball.dy *= -1;
+    if (ball.x > 250) ball.dx *= -1;
+
+    if (ball.x < 15 && ball.y > paddle && ball.y < paddle + 50) {
+        ball.dx *= -1;
+        pongScore++;
+        document.getElementById("pongScore").innerText = "Score: " + pongScore;
+    }
+
+    if (ball.x < 0) {
+        clearInterval(pongTimer);
+        alert("Game Over! Score: " + pongScore);
+        return;
+    }
+
+    pctx.clearRect(0,0,260,180);
+    pctx.fillStyle = "white";
+    pctx.fillRect(5,paddle,10,50);
+    pctx.beginPath();
+    pctx.arc(ball.x,ball.y,6,0,Math.PI*2);
+    pctx.fill();
+}
+
+</script>
+</body>
+</html>
